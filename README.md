@@ -4,32 +4,33 @@
 
 > 仅支持单人游戏的手动存档（Odin 文本格式）。自动存档（`-498` 这类二进制文件）不支持编辑。
 
-![资源修改页](screenshots/ui-resources.png)
+## 下载
+
+- **可执行文件**：见本仓库的 [Releases](../../releases) 页面，附件 `IXION修改器.exe` 由 GitHub Actions 在每次推送到 `main` 时自动构建并更新。也可以从 Actions 的构建产物（artifact）下载。
+- **纯源码运行**：`python ixion_trainer.py`（需要 Python 3.12+，含 tkinter，只用标准库）。
+- 如果 Windows Defender 对单文件 exe 误报（PyInstaller 打包的通病），用 `备用启动-源码运行.bat`，或把 exe 加信任。
 
 ## 功能
 
-- **资源修改**：合金、电子元件、食物、聚合物、废料、水、休眠舱、碳、氢、冰、铁、硅共 12 种可储存资源，改「目标总量」后按仓库大小（小:中:大 = 1:2:3.5）加权分摊到所有允许存放该资源的仓库，其余仓库对应槽位清零。
+- **资源修改**：合金、电子元件、食物、聚合物、废料、水、休眠舱、碳、氢、冰、铁、硅共 12 种可储存资源。改「目标总量」后按仓库大小（小:中:大 = 1:2:3.5）加权分摊到所有允许存放该资源的仓库，其余仓库对应槽位清零。快捷按钮：`全部 ×2` / `9999` / `99999` / `还原当前值`。
 - **作弊开关（实验性）**：`PlayerState.cheat`（解锁全部科技等 6 项）、`PlayerSettings` 沙盒开关（建筑瞬间建成、禁用市民死亡等 11 项）、科研点数。
 - **自动备份**：每次写入前把整个槽位复制到 exe 同级的 `backups/`，界面上「恢复最近备份」一键还原。
 - **校验和修复**：改完存档后自动重算 `SaveState.sav` 中的 `crc32*` 校验值，避免读档时报存档损坏。
 - **安全写入**：只在原文本中按字符偏移替换数字，存档其余内容逐字节不变；先写临时文件再原子替换。
 
-![作弊开关页](screenshots/ui-cheats.png)
-
 ## 使用方法
 
 1. **先退出游戏**（至少回到主菜单并存档退出——游戏运行中改存档不会立刻生效，退出时还可能覆盖修改）。
-2. 双击 `IXION修改器.exe`（源码运行见下）。
-3. 顶部选择存档槽位（默认自动选中最新手动存档）。
+2. 双击 `IXION修改器.exe`。
+3. 顶部选择存档槽位（默认自动选中最新手动存档，例如「保存 29」）。
 4. 在「资源修改」页填目标总量 → 点「写入存档」→ 确认。
 5. 重新进游戏读取该存档。
 
-> 如果 Windows Defender 对单文件 exe 误报（PyInstaller 打包的通病），可以改用 `备用启动-源码运行.bat`（需要 Python 3.12+ 带 tkinter），或把 exe 加信任。
-> 备份目录默认在 exe 同级的 `backups/`；也可以用环境变量 `IXION_BACKUP_ROOT` / `IXION_SAVE_ROOT` 覆盖。
+备份目录默认在 exe 同级的 `backups/`；也可以用环境变量 `IXION_SAVE_ROOT` / `IXION_BACKUP_ROOT` 覆盖存档根目录与备份目录。界面里顶部胶囊会提示游戏是否正在运行，写入前也会再次确认。
 
 ## 原理
 
-- 存档位于 `%USERPROFILE%\AppData\LocalLow\BulwarkStudios\Ixion\Saves\<槽位>\`，手动存档是 Odin 序列化文本（伪 JSON：`$id` / `$type` / `$eref` / `$iref` / `$rlength` / `$rcontent` / `$plength` / `$pcontent`，`$type` 后还可能有位置参数），不是合法 JSON，所以 `ixion_core.py` 内置了一个宽松解析器，只用来定位字段偏移。
+- 存档位于 `%USERPROFILE%\AppData\LocalLow\BulwarkStudios\Ixion\Saves\<槽位>\`，手动存档是 Odin 序列化文本（伪 JSON：`$id` / `$type` / `$eref` / `$iref` / `$rlength` / `$rcontent` / `$plength` / `$pcontent`，`$type` 后还可能有位置参数），不是合法 JSON。`ixion_core.py` 内置宽松解析器，只用来定位字段偏移。
 - 库存数据在 `Buildings.sav`：`states` 列表里 `StockpileSmall / Medium / Large` 建筑的 `availableStock.values.$pcontent`，是 `int[21]`，下标即游戏 `ResourceData.TYPE` 枚举（由 IL2CPP 转储确认）：`0 Alloy, 1 Electronics, 2 Food, 3 Polymer, 4 Waste, 5 Water, 6 CryonicPod, 7 Carbon, 8 Hydrogen, 9 Ice, 10 Iron, 11 Silicon`，其余为科学点/工人等非库存项。
 - 仓库建筑通过 `stockpile.allowedResource` 限定可存资源（为空表示不限）。游戏内资源总量 = 所有仓库 `availableStock` 之和。
 - `SaveState.sav` 记录了每个存档文件的 CRC32（zlib，小写 hex）。修改文件后必须同步更新对应 `crc32<Name>`，否则读档会判定损坏。
@@ -48,7 +49,13 @@
 - 仓库本身有容量上限（小/中/大 约 120/300/480，随资源密度略有差异），目标值调得过高（如 99999）时游戏一般只是不再往里运货，不保证所有情况都温和；建议先试 9999 以内。
 - 作弊开关是 `Player.sav` 中真实存在的字段，但普通存档下游戏是否全部认账没有实机验证，部分模式可能强制覆盖。
 
-如果读档后资源被夹回或出现异常，点「恢复最近备份」即可。
+如果读档后资源被夹回或出现异常，点「恢复最近备份」即可；也欢迎把现象反馈到 Issues。
+
+## Roadmap
+
+- [x] **v1.0 存档修改**：资源总量、作弊开关、自动备份、CRC 校验修复。
+- [ ] **v1.1 灰度发布**：小范围收集不同存档/进度/版本的兼容性反馈，补齐边界情况（异常存档、容量上限表现、更多可改字段）。
+- [ ] **v2.0 内存实时修改**：附加 `Ixion.exe` 进程直接读写内存，游戏运行中即时改资源/冻结数值（待定：数值扫描式或定偏移式，后者需要实机标定地址）。
 
 ## 从源码运行 / 自行打包
 
@@ -58,17 +65,19 @@ python ixion_trainer.py
 
 # 重新打包单文件 exe
 pip install pyinstaller pillow
+python tools/make_icon.py icon.ico
 pyinstaller --noconfirm --clean --onefile --windowed --name "IXION修改器" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
 ```
 
 目录结构：
 
 ```
-ixion_core.py        解析、资源计划、备份、CRC 回写（无 GUI 依赖）
-ixion_trainer.py     tkinter 界面
-icon.ico             图标
-备用启动-源码运行.bat  exe 被误报时的源码启动脚本
-使用说明.md          详细说明（与 README 内容基本一致）
+ixion_core.py            解析、资源分配计划、备份、CRC 回写（无 GUI 依赖）
+ixion_trainer.py         tkinter 界面
+tools/make_icon.py       生成 icon.ico（仓库不放二进制文件，CI 构建时现生成）
+.github/workflows/release.yml   推送 main / 打 tag 时自动构建 exe 并更新 Release
+使用说明.md              详细说明（与 README 内容基本一致）
+备用启动-源码运行.bat     exe 被误报时的源码启动脚本
 ```
 
 ## 免责声明
