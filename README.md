@@ -6,7 +6,7 @@
 
 ## 下载
 
-- **可执行文件**：见本仓库的 [Releases](../../releases) 页面，附件 `IXION修改器.exe` 由 GitHub Actions 在每次推送到 `main` 时自动构建并更新。也可以从 Actions 的构建产物（artifact）下载。
+- **可执行文件**：见本仓库的 [Releases](../../releases) 页面，附件 `IXION-Trainer.exe` 由 GitHub Actions 在每次推送到 `main` 时自动构建并更新（本地用 PyInstaller 打出来的同名程序叫 `IXION修改器.exe`，内容一致）。也可以从 Actions 的构建产物（artifact）下载。
 - **纯源码运行**：`python ixion_trainer.py`（需要 Python 3.12+，含 tkinter，只用标准库）。
 - 如果 Windows Defender 对单文件 exe 误报（PyInstaller 打包的通病），用 `备用启动-源码运行.bat`，或把 exe 加信任。
 
@@ -66,7 +66,7 @@ python ixion_trainer.py
 # 重新打包单文件 exe
 pip install pyinstaller pillow
 python tools/make_icon.py icon.ico
-pyinstaller --noconfirm --clean --onefile --windowed --name "IXION修改器" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
+pyinstaller --noconfirm --clean --onefile --windowed --name "IXION-Trainer" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
 ```
 
 目录结构：

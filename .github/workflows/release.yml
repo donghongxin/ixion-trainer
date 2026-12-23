@@ -26,13 +26,13 @@ jobs:
         run: python tools/make_icon.py icon.ico
 
       - name: Build single-file exe
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name "IXION修改器" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name "IXION-Trainer" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: IXION修改器-windows
-          path: dist/IXION修改器.exe
+          path: dist/IXION-Trainer.exe
 
       - name: Attach exe to release
         if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
@@ -42,6 +42,7 @@ jobs:
           name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }} · IXION 存档修改器
           body: |
             首个版本：存档级修改（12 种资源总量 / 作弊开关 / 自动备份 / CRC 校验修复）。
-            本 Release 及附件 `IXION修改器.exe` 由 GitHub Actions 根据最新提交自动构建，支持存档版本 1.0.6.x。
-          files: dist/IXION修改器.exe
+            本 Release 及附件 `IXION-Trainer.exe` 由 GitHub Actions 根据最新提交自动构建，支持存档版本 1.0.6.x。
+          files: dist/IXION-Trainer.exe
+          overwrite_files: true
           make_latest: true
