@@ -25,24 +25,33 @@ jobs:
       - name: Generate icon
         run: python tools/make_icon.py icon.ico
 
-      - name: Build single-file exe
+      - name: Build save-editor exe
         run: pyinstaller --noconfirm --clean --onefile --windowed --name "IXION-Trainer" --icon icon.ico --add-data "icon.ico;." ixion_trainer.py
 
-      - name: Upload build artifact
+      - name: Build memory-trainer exe
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name "IXION-Memory-Trainer" --icon icon.ico --add-data "icon.ico;." ixion_mem_trainer.py
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: IXION修改器-windows
-          path: dist/IXION-Trainer.exe
+          path: |
+            dist/IXION-Trainer.exe
+            dist/IXION-Memory-Trainer.exe
 
-      - name: Attach exe to release
+      - name: Attach exes to release
         if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
-          name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }} · IXION 存档修改器
+          name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }} · IXION 修改器（存档版 + 内存版）
           body: |
-            首个版本：存档级修改（12 种资源总量 / 作弊开关 / 自动备份 / CRC 校验修复）。
-            本 Release 及附件 `IXION-Trainer.exe` 由 GitHub Actions 根据最新提交自动构建，支持存档版本 1.0.6.x。
-          files: dist/IXION-Trainer.exe
+            两个工具：
+            - `IXION-Trainer.exe`：存档修改器（离线改 .sav，资源总量 / 作弊开关 / 自动备份 / CRC 校验修复）。
+            - `IXION-Memory-Trainer.exe`：内存实时修改器（附加运行中的游戏，实时读取/改写/锁定 12 种资源总量，F1 锁定 / F2 停止 / F3 重扫），仅支持游戏 1.0.6.5。
+            本 Release 及附件由 GitHub Actions 根据最新提交自动构建。
+          files: |
+            dist/IXION-Trainer.exe
+            dist/IXION-Memory-Trainer.exe
           overwrite_files: true
           make_latest: true
